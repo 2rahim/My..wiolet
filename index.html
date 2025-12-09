@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bharat Pay | Auto UPI Wallet</title>
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Razorpay SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<style>
+    /* --- PREVIOUS STYLES (UNCHANGED) --- */
+    :root { --primary: #FF9933; --secondary: #138808; --chakra: #000080; --danger: #ff4757; --bg-deep: #050505; --glass-bg: rgba(255, 255, 255, 0.05); --glass-border: rgba(255, 255, 255, 0.1); --card-shimmer: linear-gradient(110deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0) 70%); }
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Rajdhani', sans-serif; -webkit-tap-highlight-color: transparent; user-select: none; }
+    h1, h2, h3, h4, .brand-font { font-family: 'Orbitron', sans-serif; }
+    body { background: var(--bg-deep); height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; color: #fff; }
+    .cosmic-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; background: radial-gradient(circle at 50% 50%, #0a0a1a, #000); overflow: hidden; }
+    .orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.4; animation: floatOrb 10s infinite alternate ease-in-out; }
+    .orb:nth-child(1) { width: 300px; height: 300px; background: #FF9933; top: -10%; left: -10%; }
+    .orb:nth-child(2) { width: 400px; height: 400px; background: #138808; bottom: -10%; right: -10%; animation-duration: 15s; }
+    .orb:nth-child(3) { width: 200px; height: 200px; background: #000080; top: 40%; left: 40%; animation-duration: 12s; opacity: 0.3; }
+    @keyframes floatOrb { 0% { transform: translate(0,0); } 100% { transform: translate(30px, -50px); } }
+    .app-frame { width: 100%; max-width: 420px; height: 100%; background: rgba(255, 255, 255, 0.01); backdrop-filter: blur(20px); border-left: 1px solid var(--glass-border); border-right: 1px solid var(--glass-border); position: relative; display: flex; flex-direction: column; }
+    
+    /* Login Styles */
+    #loginScreen { height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 10; transition: opacity 0.5s ease; }
+    .scanner-ring { width: 140px; height: 140px; border-radius: 50%; border: 2px solid rgba(255, 153, 51, 0.3); display: flex; justify-content: center; align-items: center; margin-bottom: 40px; cursor: pointer; position: relative; box-shadow: 0 0 40px rgba(255, 153, 51, 0.1); transition: 0.3s; }
+    .scanner-ring:active { transform: scale(0.95); border-color: var(--primary); }
+    .fingerprint-icon { font-size: 60px; color: rgba(255,255,255,0.3); transition: 0.3s; }
+    .scan-laser { position: absolute; width: 100%; height: 2px; background: var(--primary); box-shadow: 0 0 15px var(--primary); top: 10%; left: 0; display: none; }
+    .scanning .scan-laser { display: block; animation: scanDown 1.5s infinite linear; }
+    .scanning .fingerprint-icon { color: var(--primary); text-shadow: 0 0 20px var(--primary); }
+    .scanning { border-color: var(--primary); box-shadow: 0 0 50px rgba(255, 153, 51, 0.3); }
+    @keyframes scanDown { 0% { top: 10%; opacity: 0; } 50% { opacity: 1; } 100% { top: 90%; opacity: 0; } }
+    .input-zone { width: 80%; position: relative; }
+    .cyber-input { width: 100%; background: transparent; border: none; border-bottom: 2px solid #333; padding: 15px; color: #fff; text-align: center; font-size: 22px; font-family: 'Orbitron'; outline: none; transition: 0.3s; letter-spacing: 2px; }
+    .cyber-input:focus { border-color: var(--secondary); }
+    .status-text { margin-top: 25px; font-size: 14px; color: var(--primary); opacity: 0; letter-spacing: 1px; height: 20px; text-transform: uppercase; font-weight: 600; }
+
+    /* Dashboard Styles */
+    #dashboard { display: none; padding: 25px; height: 100%; overflow-y: auto; opacity: 0; transition: opacity 0.8s; }
+    .nav-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+    .profile-info h3 { font-size: 20px; color: #fff; }
+    .profile-info p { font-size: 12px; color: var(--primary); font-weight: 600; }
+    .logout-btn { width: 40px; height: 40px; border-radius: 12px; background: rgba(255, 71, 87, 0.1); color: var(--danger); display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255, 71, 87, 0.2); cursor: pointer; }
+    
+    .scene-3d { perspective: 1000px; margin-bottom: 35px; }
+    .card-3d { width: 100%; height: 220px; background: linear-gradient(135deg, #1a1a1a 0%, #2c3e50 100%); border-radius: 20px; position: relative; transform-style: preserve-3d; box-shadow: 0 25px 50px rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); padding: 25px; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.1s ease-out; }
+    .holo-shine { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: var(--card-shimmer); background-size: 200% 100%; border-radius: 20px; pointer-events: none; opacity: 0.6; mix-blend-mode: overlay; }
+    .card-top { display: flex; justify-content: space-between; transform: translateZ(20px); }
+    .chip { width: 45px; height: 35px; background: linear-gradient(135deg, #d4af37, #C5A028); border-radius: 6px; }
+    .balance-group { transform: translateZ(40px); }
+    .balance-label { font-size: 12px; letter-spacing: 2px; opacity: 0.7; text-transform: uppercase; color: var(--primary); }
+    .balance-amount { font-size: 40px; font-weight: 700; font-family: 'Orbitron'; text-shadow: 0 10px 20px rgba(0,0,0,0.5); }
+    .currency-symbol { font-family: sans-serif; font-weight: 400; margin-right: 5px; color: var(--secondary); }
+    .card-bottom { display: flex; justify-content: space-between; align-items: flex-end; transform: translateZ(25px); }
+    .card-num { font-size: 14px; letter-spacing: 2px; opacity: 0.9; font-family: 'Orbitron'; }
+    .rupay-logo { font-weight: bold; font-style: italic; font-size: 24px; font-family: sans-serif; letter-spacing: -1px; }
+    .rupay-ru { color: #fff; } .rupay-pay { color: var(--secondary); } .rupay-arrow { color: var(--primary); font-size: 18px; margin-left: -5px;}
+
+    .action-deck { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 30px; }
+    .act-btn { background: var(--glass-bg); padding: 15px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; border: 1px solid var(--glass-border); transition: 0.2s; cursor: pointer; }
+    .act-btn:active { background: rgba(255,255,255,0.1); transform: scale(0.96); }
+    .act-icon { font-size: 20px; }
+    .act-text { font-size: 12px; font-weight: 600; }
+    
+    /* SPECIAL STYLE FOR AUTO PAY BUTTON */
+    .act-btn.auto-pay { border: 1px solid var(--primary); background: rgba(255, 153, 51, 0.1); }
+    .act-btn.auto-pay .act-icon { animation: pulse 2s infinite; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+    .history-header { font-size: 16px; margin-bottom: 15px; border-left: 3px solid var(--primary); padding-left: 10px; font-family: 'Orbitron'; }
+    .tx-item { display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; border-radius: 12px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.05); }
+    .tx-left { display: flex; align-items: center; gap: 12px; }
+    .tx-icon { width: 35px; height: 35px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .in-icon { background: rgba(19, 136, 8, 0.2); color: var(--secondary); }
+    .out-icon { background: rgba(255, 71, 87, 0.1); color: var(--danger); }
+    .tx-info h5 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .tx-info span { font-size: 10px; opacity: 0.5; }
+    .tx-amount { font-weight: 700; font-size: 16px; font-family: 'Orbitron'; }
+    .tx-in { color: var(--secondary); } .tx-out { color: var(--danger); }
+    .toast { position: fixed; top: -80px; left: 50%; transform: translateX(-50%); background: #fff; color: #000; padding: 12px 25px; border-radius: 50px; font-weight: 700; font-size: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.5); z-index: 100; transition: top 0.5s; display: flex; align-items: center; gap: 10px; }
+    .toast.active { top: 30px; }
+</style>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+</head>
+<body>
+
+<div class="cosmic-bg">
+    <div class="orb"></div>
+    <div class="orb"></div>
+    <div class="orb"></div>
+</div>
+
+<div class="app-frame">
+    <!-- LOGIN SCREEN -->
+    <div id="loginScreen">
+        <h2 class="brand-font" style="margin-bottom: 50px; letter-spacing: 2px; font-size: 24px; color:var(--primary);">BHARAT PAY</h2>
+        <div class="scanner-ring" id="scanBtn" onclick="initiateLogin()">
+            <div class="scan-laser"></div>
+            <i class="fas fa-fingerprint fingerprint-icon"></i>
+        </div>
+        <div class="input-zone">
+            <input type="text" id="uidInput" class="cyber-input" placeholder="Mobile / UPI ID" autocomplete="off">
+        </div>
+        <div id="statusMsg" class="status-text">INITIALIZING...</div>
+    </div>
+
+    <!-- DASHBOARD SCREEN -->
+    <div id="dashboard">
+        <div class="nav-bar">
+            <div class="profile-info">
+                <p>Namaste,</p>
+                <h3 id="userName">User</h3>
+            </div>
+            <div class="logout-btn" onclick="location.reload()">
+                <i class="fas fa-power-off"></i>
+            </div>
+        </div>
+
+        <div class="scene-3d">
+            <div class="card-3d" id="mainCard">
+                <div class="holo-shine"></div>
+                <div class="card-top">
+                    <div class="chip"></div>
+                    <i class="fas fa-wifi" style="transform: rotate(90deg); opacity: 0.7;"></i>
+                </div>
+                <div class="balance-group">
+                    <div class="balance-label">Quantum Balance</div>
+                    <div class="balance-amount"><span class="currency-symbol">₹</span><span id="balDisplay">0.00</span></div>
+                </div>
+                <div class="card-bottom">
+                    <div>
+                        <div class="balance-label" style="margin-bottom: 2px;">UPI Auto-ID</div>
+                        <div class="card-num" id="idDisplay">user@upi</div>
+                    </div>
+                    <div class="rupay-logo">
+                        <span class="rupay-ru">Ru</span><span class="rupay-pay">Pay</span>
+                        <i class="fas fa-caret-right rupay-arrow"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW ACTIONS with AUTO PAY -->
+        <div class="action-deck">
+            <div class="act-btn auto-pay" onclick="startRazorpaySubscription()">
+                <i class="fas fa-infinity act-icon" style="color:var(--primary)"></i>
+                <span class="act-text">Auto Topup</span>
+            </div>
+            <div class="act-btn" onclick="playSfx('tap')">
+                <i class="fas fa-qrcode act-icon" style="color:#fff"></i>
+                <span class="act-text">Scan & Pay</span>
+            </div>
+            <div class="act-btn" onclick="playSfx('tap')">
+                <i class="fas fa-wallet act-icon" style="color:var(--secondary)"></i>
+                <span class="act-text">Add Cash</span>
+            </div>
+        </div>
+
+        <h4 class="history-header">Passbook Activity</h4>
+        <div id="historyFeed">
+            <div style="text-align:center; padding:30px; opacity:0.3; font-size:12px;">Syncing Bank Servers...</div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div id="toast" class="toast">
+        <i class="fas fa-check-circle" style="color: var(--secondary);"></i>
+        <span id="toastMsg">Notification</span>
+    </div>
+</div>
+
+<script>
+    // --- FIREBASE SETUP ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyAd76Klz3ako1H-HbS5ku1RenGQPmIAKAU",
+        authDomain: "sbml-7c9bf.firebaseapp.com",
+        projectId: "sbml-7c9bf",
+        databaseURL: "https://sbml-7c9bf-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // --- YOUR RAZORPAY CONFIG ---
+    // IMPORTANT: Use your Key ID here.
+    const RAZORPAY_KEY_ID = "rzp_live_Rdk5DiCneJv7aX"; 
+    
+    // NOTE: In a real app, subscription_id must come from your Backend API
+    // You must create a Plan in Razorpay Dashboard first.
+    // For this demo, we simulate the flow.
+
+    let currentUser = null;
+
+    // --- RAZORPAY SUBSCRIPTION LOGIC ---
+    function startRazorpaySubscription() {
+        playSfx('tap');
+        vibrateDevice();
+
+        if(!currentUser) {
+            showToast("Please login first");
+            return;
+        }
+
+        // In a real scenario, fetch this ID from your server
+        // Example: fetch('/api/create-subscription').then(res => res.json()).then(data => ...)
+        // Since we are client-side only for this demo, we will create a standard Options object.
+        
+        var options = {
+            "key": RAZORPAY_KEY_ID,
+            // "subscription_id": "sub_K1234567890", // UNCOMMENT THIS AND PUT REAL SUB ID FROM BACKEND
+            "amount": "100", // For One-Time Auth test (if not using subscription_id directly in code)
+            "name": "Bharat Pay Premium",
+            "description": "Daily Wallet Auto-Topup",
+            "image": "https://cdn-icons-png.flaticon.com/512/217/217853.png",
+            "handler": function (response){
+                // This runs when payment/mandate is successful
+                console.log(response);
+                playSfx('coin');
+                showToast("Auto-Pay Enabled Successfully!");
+                
+                // Save mandate status to Firebase
+                db.ref('users/' + currentUser + '/subscription').set({
+                    status: 'active',
+                    payment_id: response.razorpay_payment_id,
+                    date: new Date().toDateString()
+                });
+                
+                speak("Auto Pay setup complete");
+            },
+            "prefill": {
+                "name": document.getElementById('userName').innerText,
+                "email": currentUser + "@bharatpay.in",
+                "contact": currentUser
+            },
+            "notes": {
+                "address": "Bharat Pay Digital HQ"
+            },
+            "theme": {
+                "color": "#FF9933" // Saffron Color
+            },
+            "method": {
+                "upi": true, // Force UPI
+                "card": false,
+                "netbanking": false,
+                "wallet": false
+            }
+        };
+
+        try {
+            var rzp1 = new Razorpay(options);
+            rzp1.on('payment.failed', function (response){
+                showToast("Setup Failed: " + response.error.reason);
+                vibrateDevice([100, 50, 100]);
+            });
+            rzp1.open();
+        } catch (e) {
+            console.error(e);
+            showToast("Error launching Payment Gateway");
+        }
+    }
+
+    // --- AUDIO & UTILS ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSfx(type) {
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        if(type === 'tap') {
+            osc.frequency.setValueAtTime(600, now);
+            osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+            gain.gain.setValueAtTime(0.05, now); gain.gain.linearRampToValueAtTime(0, now + 0.1);
+            osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'coin') {
+            osc.frequency.setValueAtTime(1200, now); osc.frequency.exponentialRampToValueAtTime(1600, now + 0.1);
+            gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+            osc.start(now); osc.stop(now + 0.5);
+        }
+    }
+    function vibrateDevice(p) { if(navigator.vibrate) navigator.vibrate(p || 40); }
+    function speak(t) { if('speechSynthesis' in window) { let u = new SpeechSynthesisUtterance(t); u.lang='en-IN'; window.speechSynthesis.speak(u); } }
+    function showToast(t) { 
+        const el = document.getElementById('toast'); 
+        document.getElementById('toastMsg').innerText = t; 
+        el.classList.add('active'); 
+        setTimeout(()=>el.classList.remove('active'), 3000); 
+    }
+
+    // --- APP LOGIC ---
+    let currentBal = 0;
+    const inrFormat = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2 });
+
+    function initiateLogin() {
+        const id = document.getElementById('uidInput').value.trim();
+        if(!id) { showToast("Enter Mobile Number"); return; }
+        
+        playSfx('tap');
+        document.getElementById('scanBtn').classList.add('scanning');
+        document.getElementById('statusMsg').style.opacity = 1;
+
+        db.ref('users/' + id).once('value', snap => {
+            setTimeout(() => {
+                document.getElementById('scanBtn').classList.remove('scanning');
+                if(snap.exists()) {
+                    currentUser = id;
+                    loadUser(id, snap.val());
+                } else {
+                    // Auto Create User for Demo
+                    db.ref('users/' + id).set({ name: "Guest User", bal: 0, history: {} });
+                    currentUser = id;
+                    loadUser(id, { name: "Guest User", bal: 0 });
+                }
+            }, 1000);
+        });
+    }
+
+    function loadUser(id, data) {
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+        setTimeout(() => document.getElementById('dashboard').style.opacity = 1, 50);
+        
+        document.getElementById('userName').innerText = data.name || "User";
+        document.getElementById('idDisplay').innerText = id + "@upi";
+        
+        // Listen for Balance Updates (Realtime)
+        db.ref('users/' + id + '/bal').on('value', snap => {
+            let newBal = parseFloat(snap.val() || 0);
+            animateValue("balDisplay", currentBal, newBal, 1000);
+            currentBal = newBal;
+        });
+
+        // Listen for History
+        db.ref('users/' + id + '/history').limitToLast(10).on('value', snap => {
+            const list = document.getElementById('historyFeed');
+            list.innerHTML = "";
+            if(snap.exists()) {
+                Object.values(snap.val()).reverse().forEach(item => {
+                    let isAdd = item.type.includes('Auto') || item.type.includes('Received');
+                    list.innerHTML += `
+                    <div class="tx-item">
+                        <div class="tx-left">
+                            <div class="tx-icon ${isAdd ? 'in-icon' : 'out-icon'}"><i class="fas ${isAdd ? 'fa-bolt' : 'fa-arrow-up'}"></i></div>
+                            <div class="tx-info"><h5>${item.type}</h5><span>${item.date}</span></div>
+                        </div>
+                        <div class="tx-amount ${isAdd ? 'tx-in' : 'tx-out'}">${isAdd?'+':'-'} ₹${item.amount}</div>
+                    </div>`;
+                });
+            }
+        });
+        
+        init3DTilt();
+    }
+
+    function animateValue(id, start, end, duration) {
+        const obj = document.getElementById(id);
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            obj.innerHTML = inrFormat.format(progress * (end - start) + start);
+            if (progress < 1) window.requestAnimationFrame(step);
+        };
+        window.requestAnimationFrame(step);
+    }
+
+    function init3DTilt() {
+        const card = document.getElementById('mainCard');
+        document.querySelector('.scene-3d').addEventListener('mousemove', (e) => {
+            const r = card.getBoundingClientRect();
+            card.style.transform = `rotateX(${-(e.clientY - r.top - r.height/2)/10}deg) rotateY(${(e.clientX - r.left - r.width/2)/10}deg)`;
+        });
+    }
+</script>
+</body>
+</html>
